@@ -1,0 +1,28 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Node
+den-tracking-ui/node_modules/
+den-tracking-ui/dist/
+node_modules/
+dist/
+coverage/
+.env
+*.tsbuildinfo
+den-tracking-ui/vite.config.js
+den-tracking-ui/vite.config.d.ts
+
+# Runtime uploads
+DenTracking.Web/wwwroot/uploads/*
+!DenTracking.Web/wwwroot/uploads/.gitkeep
+
+# Logs
+*.log
+
+# OS / Editor
+Thumbs.db
+.DS_Store
