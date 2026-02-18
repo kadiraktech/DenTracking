@@ -1,0 +1,7 @@
+﻿<Solution>
+  <Project Path="DenTracking.Business/DenTracking.Business.csproj" />
+  <Project Path="DenTracking.Data/DenTracking.Data.csproj" />
+  <Project Path="DenTracking.Domain/DenTracking.Domain.csproj" />
+  <Project Path="DenTracking.Web/DenTracking.Web.csproj" />
+</Solution>
+

@@ -1,0 +1,197 @@
+﻿@using DenTracking.Domain.Enums
+@model DenTracking.Web.ViewModels.Dental.DentalHealthViewModel
+@{
+    ViewData["Title"] = "Agiz ve Dis Sagligi";
+    var durumActive = Model.ActiveTab == "Durum" ? "active" : "";
+    var hedefActive = Model.ActiveTab == "Hedef" ? "active" : "";
+}
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @durumActive" asp-action="Index" asp-route-tab="Durum">Durum</a></li>
+    <li class="nav-item"><a class="nav-link @hedefActive" asp-action="Index" asp-route-tab="Hedef">Hedef</a></li>
+</ul>
+
+@if (Model.ActiveTab == "Durum")
+{
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card p-4 mb-4">
+                <h5>Son 7 Gun Ozeti</h5>
+                @if (Model.Last7DaysEntries.Any())
+                {
+                    <table class="table table-sm">
+                        <thead><tr><th>Tarih</th><th>Saat</th><th>Hedef</th><th>Sure</th><th>Uygulandi</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in Model.Last7DaysEntries)
+                        {
+                            <tr>
+                                <td>@item.EntryDate</td>
+                                <td>@item.EntryTime</td>
+                                <td>@item.GoalTitle</td>
+                                <td>@item.DurationMinutes dk</td>
+                                <td>@(item.Applied ? "Evet" : "Hayir")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <p>Son 7 gun icin kayit yok.</p>
+                }
+            </div>
+
+            <div class="card p-4 mb-4">
+                <h5>Hedefe Durum Ekle</h5>
+                @foreach (var goal in Model.Goals)
+                {
+                    <form method="post" asp-action="AddEntry" class="row g-2 border rounded p-2 mb-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="GoalId" value="@goal.Id" />
+                        <div class="col-md-4">
+                            <label class="form-label">@goal.Title</label>
+                            <input type="date" class="form-control" name="EntryDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Saat</label>
+                            <input type="time" class="form-control" name="EntryTime" required />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Sure</label>
+                            <input type="number" class="form-control" name="DurationMinutes" min="1" max="360" value="2" required />
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="Applied" value="true" />
+                                <input type="hidden" name="Applied" value="false" />
+                                <label class="form-check-label">Uygulandi</label>
+                            </div>
+                        </div>
+                        <div class="col-md-1 d-flex align-items-end">
+                            <button class="btn btn-primary btn-sm" type="submit">Ekle</button>
+                        </div>
+                    </form>
+                }
+                @if (!Model.Goals.Any())
+                {
+                    <p>Durum eklemek icin once Hedef sekmesinden hedef olusturun.</p>
+                }
+            </div>
+
+            <div class="card p-4">
+                <h5>Not Ekle</h5>
+                <form method="post" asp-action="AddNote" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <textarea name="Text" class="form-control" rows="3" placeholder="Aciklama"></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <input type="file" name="ImageFile" class="form-control" accept=".jpg,.jpeg,.png" />
+                    </div>
+                    <button type="submit" class="btn btn-success">Not Kaydet</button>
+                </form>
+                <hr />
+                @foreach (var note in Model.Notes)
+                {
+                    <div class="border rounded p-2 mb-2">
+                        <p class="mb-1">@note.Text</p>
+                        @if (!string.IsNullOrWhiteSpace(note.ImagePath))
+                        {
+                            <img src="@note.ImagePath" alt="note image" style="max-width:180px;" />
+                        }
+                        <div><small>@note.CreatedAt.ToLocalTime()</small></div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="recommendation-box">
+                <h5>Rastgele Oneri</h5>
+                @if (Model.RandomRecommendation is not null)
+                {
+                    <strong>@Model.RandomRecommendation.Title</strong>
+                    <p class="mb-0">@Model.RandomRecommendation.Text</p>
+                }
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card p-4 mb-4">
+        <h5>Hedef Listesi</h5>
+        @if (Model.Goals.Any())
+        {
+            <table class="table">
+                <thead><tr><th>Baslik</th><th>Aciklama</th><th>Periyot</th><th>Onem</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var goal in Model.Goals)
+                {
+                    <tr>
+                        <td>@goal.Title</td>
+                        <td>@goal.Description</td>
+                        <td>@goal.Period</td>
+                        <td>@goal.Importance</td>
+                        <td>
+                            @if (Model.ConfirmGoalId == goal.Id)
+                            {
+                                <form method="post" asp-action="DeleteGoal" class="d-flex gap-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="goalId" value="@goal.Id" />
+                                    <input type="hidden" name="confirmed" value="true" />
+                                    <button class="btn btn-danger btn-sm" type="submit">Onayla Sil</button>
+                                    <a class="btn btn-secondary btn-sm" asp-action="Index" asp-route-tab="Hedef">Iptal</a>
+                                </form>
+                            }
+                            else
+                            {
+                                <form method="post" asp-action="DeleteGoal">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="goalId" value="@goal.Id" />
+                                    <input type="hidden" name="confirmed" value="false" />
+                                    <button class="btn btn-outline-danger btn-sm" type="submit">Sil</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p>Henuz hedef yok.</p>
+        }
+    </div>
+
+    <div class="card p-4">
+        <h5>Yeni Hedef Ekle</h5>
+        <form method="post" asp-action="AddGoal" class="row g-3">
+            @Html.AntiForgeryToken()
+            <div class="col-md-6">
+                <label class="form-label">Baslik</label>
+                <input class="form-control" name="Title" required maxlength="200" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Periyot</label>
+                <input class="form-control" name="Period" placeholder="Gunde 1" required maxlength="100" />
+            </div>
+            <div class="col-12">
+                <label class="form-label">Aciklama</label>
+                <textarea class="form-control" name="Description" rows="2"></textarea>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Onem</label>
+                <select class="form-select" name="Importance">
+                    <option value="@((int)GoalImportance.Low)">Low</option>
+                    <option value="@((int)GoalImportance.Medium)" selected>Medium</option>
+                    <option value="@((int)GoalImportance.High)">High</option>
+                </select>
+            </div>
+            <div class="col-md-4 align-self-end">
+                <button class="btn btn-primary" type="submit">Hedef Ekle</button>
+            </div>
+        </form>
+    </div>
+}
+
